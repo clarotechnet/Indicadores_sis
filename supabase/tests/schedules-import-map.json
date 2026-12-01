@@ -1,0 +1,6 @@
+{
+  "imports": {
+    "npm:@supabase/supabase-js@2.114.0": "./fixtures/supabase-schedules.ts",
+    "jsr:@supabase/functions-js/edge-runtime.d.ts": "data:application/typescript,export%20%7B%7D"
+  }
+}

@@ -24,6 +24,7 @@ const ExcessoMiscelaneas = lazy(() => import('./pages/ExcessoMiscelaneas'));
 const ComissaoGatilho = lazy(() => import('./pages/ComissaoGatilho'));
 const Admin = lazy(() => import('./pages/Admin'));
 const Perfil = lazy(() => import('./pages/Perfil'));
+const Escalas = lazy(() => import('./pages/Escalas'));
 
 const queryClient = new QueryClient();
 
@@ -107,6 +108,7 @@ const App = () => (
                   <Route path="/selecionar-cidade" element={<ProtectedRoute><SelecionarCidade /></ProtectedRoute>} />
                   <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
                   <Route path="/km-rotas" element={<ProtectedRoute><KmRotas /></ProtectedRoute>} />
+                  <Route path="/escalas" element={<ProtectedRoute><Escalas /></ProtectedRoute>} />
                   <Route path="/excesso-miscelaneas" element={<ProtectedRoute><ExcessoMiscelaneas /></ProtectedRoute>} />
                   <Route path="/comissao-gatilho" element={<ProtectedRoute><ComissaoGatilho /></ProtectedRoute>} />
                   <Route path="/perfil" element={<ProtectedRoute><Perfil /></ProtectedRoute>} />

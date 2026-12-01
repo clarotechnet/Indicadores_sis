@@ -1,3 +1,8 @@
+import type { SchedulePerson } from '../../supabase/functions/_shared/escalas';
+
+export type EscalaTecnico = SchedulePerson & { id: number; mes: string };
+export type EscalaCompetencia = { mes: string; revisao: number; atualizado_em: string; atualizado_por: string | null; conteudo_hash: string };
+
 export type Json =
   | string
   | number
@@ -274,6 +279,18 @@ export type ComissaoPeriodoDetalhe = {
 export type Database = {
   public: {
     Tables: {
+      escalas_tecnicos: {
+        Row: EscalaTecnico;
+        Insert: Omit<EscalaTecnico, 'id'>;
+        Update: Partial<Omit<EscalaTecnico, 'id'>>;
+        Relationships: [];
+      };
+      escalas_competencias: {
+        Row: EscalaCompetencia;
+        Insert: Partial<EscalaCompetencia> & { mes: string; conteudo_hash: string };
+        Update: Partial<EscalaCompetencia>;
+        Relationships: [];
+      };
       profiles: {
         Row: Profile;
         Insert: Partial<Profile> & { id: string; nome: string; email: string; status_aprovacao: StatusAprovacao; role: UserRole };
@@ -385,6 +402,14 @@ export type Database = {
     };
     Views: Record<string, never>;
     Functions: {
+      read_indicadores_schedules: {
+        Args: { p_month: string };
+        Returns: Json;
+      };
+      save_indicadores_schedules: {
+        Args: { p_month: string; p_people: Json; p_hash: string; p_actor: string; p_expected_revision: number };
+        Returns: boolean;
+      };
       salvar_comissao_mensal: {
         Args: {
           p_cidade: string;

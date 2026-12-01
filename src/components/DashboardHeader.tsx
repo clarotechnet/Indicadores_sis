@@ -5,6 +5,7 @@ import {
   BadgeDollarSign,
   Bell,
   Building2,
+  CalendarDays,
   LayoutDashboard,
   LogOut,
   MapPin,
@@ -26,6 +27,7 @@ import { USER_ROLE_LABELS, type UserRole } from '@/types/database';
 const navItems = [
   { path: '/dashboard', label: 'Visão Geral', icon: LayoutDashboard, roles: ['admin', 'user', 'tecnico'] as UserRole[] },
   { path: '/km-rotas', label: 'KM Rotas', icon: Route, roles: ['admin', 'tecnico'] as UserRole[] },
+  { path: '/escalas', label: 'Escalas', icon: CalendarDays, roles: ['admin', 'tecnico'] as UserRole[] },
   // { path: '/excesso-miscelaneas', label: 'Miscelâneas', icon: PackageOpen, roles: ['admin'] as UserRole[] },
   { path: '/comissao-gatilho', label: 'Serviços', icon: BadgeDollarSign, roles: ['admin'] as UserRole[] },
 ];

@@ -1,0 +1,4 @@
+project_id = "supervisores-indicadores-export"
+
+[functions.read-indicadores-schedules]
+verify_jwt = false # Dedicated server-to-server token, never exposed in the browser.
