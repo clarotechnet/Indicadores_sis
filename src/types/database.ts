@@ -1,7 +1,9 @@
 import type { SchedulePerson } from '../../supabase/functions/_shared/escalas';
+import type { GatilhoVinculoCadastrado } from '../../supabase/functions/_shared/gatilhos';
 
 export type EscalaTecnico = SchedulePerson & { id: number; mes: string };
 export type EscalaCompetencia = { mes: string; revisao: number; atualizado_em: string; atualizado_por: string | null; conteudo_hash: string };
+type GatilhoVinculoRegistro = GatilhoVinculoCadastrado & { atualizado_em: string };
 
 export type Json =
   | string
@@ -279,6 +281,12 @@ export type ComissaoPeriodoDetalhe = {
 export type Database = {
   public: {
     Tables: {
+      gatilhos_indicadores_vinculos: {
+        Row: GatilhoVinculoRegistro;
+        Insert: Pick<GatilhoVinculoRegistro, 'id_externo' | 'titular'> & Partial<GatilhoVinculoRegistro>;
+        Update: Partial<GatilhoVinculoRegistro>;
+        Relationships: [];
+      };
       escalas_tecnicos: {
         Row: EscalaTecnico;
         Insert: Omit<EscalaTecnico, 'id'>;
@@ -402,6 +410,10 @@ export type Database = {
     };
     Views: Record<string, never>;
     Functions: {
+      import_indicadores_gatilhos_vinculos: {
+        Args: { p_rows: Json };
+        Returns: { salvos: number; cadastros_localizados: number; pendentes: number; preservados: number };
+      };
       read_indicadores_schedules: {
         Args: { p_month: string };
         Returns: Json;

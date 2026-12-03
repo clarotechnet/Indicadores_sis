@@ -19,6 +19,9 @@ api_comissao/.env
 api_comissao/.venv/
 api_comissao/__pycache__/
 
+# Local Supabase CLI metadata
+/integrations/sistema-claro/supabase/.temp/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Loader2, MapPin, Plus, RefreshCw, Search, UserPlus, Users } from 'lucide-react';
 import { toast } from 'sonner';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { TechnicianGatilhoIds, type GatilhoIdsState } from '@/components/admin/TechnicianGatilhoIds';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -28,7 +29,9 @@ import {
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { useAuth } from '@/contexts/AuthContext';
 import { useCity } from '@/contexts/CityContext';
+import { fetchGatilhoMappings, type GatilhoVinculoTecnico } from '@/lib/gatilhosQueries';
 import { supabase } from '@/lib/supabase';
 import { normalizeKmFront, TECHNICIAN_FRONT_OPTIONS } from '@/lib/kmFronts';
 import { type DadoTecnico, type Supervisor } from '@/types/database';
@@ -37,7 +40,8 @@ const ALL_FILTER = '__all__';
 const NO_FRONT = '__none__';
 
 const normalize = (value: string) => value.trim().toLocaleUpperCase('pt-BR');
-const getTechnicianKey = (tecnico: DadoTecnico) => `${normalize(tecnico.cidade)}:${normalize(tecnico.login)}`;
+const getTechnicianKey = (tecnico: Pick<DadoTecnico, 'cidade' | 'login'>) =>
+  normalize(tecnico.cidade) + ':' + normalize(tecnico.login);
 
 type SupervisorAssignmentSelectProps = {
   tecnico: DadoTecnico;
@@ -141,6 +145,7 @@ const SupervisorAssignmentSelect = ({
 };
 
 const SupervisorManagementTab = () => {
+  const { profile } = useAuth();
   const { selectedCity } = useCity();
   const queryClient = useQueryClient();
   const [tecnicos, setTecnicos] = useState<DadoTecnico[]>([]);
@@ -161,6 +166,31 @@ const SupervisorManagementTab = () => {
   });
   const [search, setSearch] = useState('');
   const [supervisorFiltroId, setSupervisorFiltroId] = useState(ALL_FILTER);
+
+  const podeConsultarVinculos = Boolean(
+    selectedCity && profile?.role === 'admin' && profile.status_aprovacao === 'aprovado',
+  );
+  const vinculosQuery = useQuery({
+    queryKey: ['gatilhos', 'vinculos', profile?.id, selectedCity],
+    queryFn: ({ signal }) => selectedCity ? fetchGatilhoMappings(selectedCity, signal) : [],
+    enabled: podeConsultarVinculos,
+    retry: false,
+    staleTime: 30_000,
+  });
+  const estadoVinculos: GatilhoIdsState = !podeConsultarVinculos || vinculosQuery.isError
+    ? 'unavailable' : vinculosQuery.isPending ? 'loading' : 'ready';
+  const vinculosPorTecnico = useMemo(() => {
+    const byTecnico = new Map<string, GatilhoVinculoTecnico[]>();
+    if (estadoVinculos !== 'ready') return byTecnico;
+    for (const vinculo of vinculosQuery.data ?? []) {
+      if (!vinculo.login_tecnico || !vinculo.cidade) continue;
+      const key = getTechnicianKey({ cidade: vinculo.cidade, login: vinculo.login_tecnico });
+      const current = byTecnico.get(key);
+      if (current) current.push(vinculo);
+      else byTecnico.set(key, [vinculo]);
+    }
+    return byTecnico;
+  }, [estadoVinculos, vinculosQuery.data]);
 
   const loadData = useCallback(async () => {
     if (!selectedCity) {
@@ -216,12 +246,14 @@ const SupervisorManagementTab = () => {
     return tecnicos.filter((tecnico) => {
       const matchSupervisor = !supervisorSelecionado
         || normalize(tecnico.supervisor || '') === supervisorSelecionado.nome_normalizado;
-      const matchBusca = !term || [tecnico.login, tecnico.nome, tecnico.supervisor, tecnico.cidade, tecnico.frente]
+      const matchId = vinculosPorTecnico.get(getTechnicianKey(tecnico))
+        ?.some((vinculo) => vinculo.id_externo.includes(term));
+      const matchBusca = !term || matchId || [tecnico.login, tecnico.nome, tecnico.supervisor, tecnico.cidade, tecnico.frente]
         .some((value) => value?.toLocaleLowerCase('pt-BR').includes(term));
 
       return matchSupervisor && matchBusca;
     });
-  }, [search, supervisorSelecionado, tecnicos]);
+  }, [search, supervisorSelecionado, tecnicos, vinculosPorTecnico]);
 
   const totalTecnicosAtivos = useMemo(
     () => tecnicos.filter((tecnico) => tecnico.ativo).length,
@@ -433,8 +465,17 @@ const SupervisorManagementTab = () => {
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="secondary">{totalTecnicosAtivos} ativos de {tecnicos.length} técnicos</Badge>
               <Badge variant="secondary">{supervisores.length} supervisores</Badge>
-              <Button type="button" variant="outline" size="sm" onClick={() => void loadData()} disabled={loading}>
-                <RefreshCw data-icon="inline-start" className={loading ? 'animate-spin' : undefined} />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={loading || vinculosQuery.isFetching}
+                onClick={() => {
+                  void loadData();
+                  if (podeConsultarVinculos) void vinculosQuery.refetch();
+                }}
+              >
+                <RefreshCw data-icon="inline-start" className={loading || vinculosQuery.isFetching ? 'animate-spin' : undefined} />
                 Atualizar
               </Button>
               <Button type="button" size="sm" onClick={openNewTechnicianDialog} disabled={!selectedCity}>
@@ -455,6 +496,11 @@ const SupervisorManagementTab = () => {
               <AlertDescription>{loadError}</AlertDescription>
             </Alert>
           )}
+          {vinculosQuery.isError && (
+            <Alert>
+              <AlertDescription>{vinculosQuery.error.message}</AlertDescription>
+            </Alert>
+          )}
 
           <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(220px,1.4fr)_minmax(180px,0.7fr)_minmax(220px,0.9fr)]">
             <div className="flex flex-col gap-1.5">
@@ -465,7 +511,7 @@ const SupervisorManagementTab = () => {
                   id="admin-tecnico-busca"
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Login, nome, supervisor ou frente"
+                  placeholder="Login, nome, ID Imperium, supervisor ou frente"
                   className="pl-9"
                 />
               </div>
@@ -518,6 +564,14 @@ const SupervisorManagementTab = () => {
                       </div>
                       <Badge variant="outline" className="shrink-0">{tecnico.cidade}</Badge>
                     </div>
+                    <div className="space-y-1.5">
+                      <p className="text-sm font-medium">ID Imperium</p>
+                      <TechnicianGatilhoIds
+                        tecnico={tecnico}
+                        vinculos={vinculosPorTecnico.get(getTechnicianKey(tecnico))}
+                        state={estadoVinculos}
+                      />
+                    </div>
                     <SupervisorAssignmentSelect
                       tecnico={tecnico}
                       supervisores={supervisores}
@@ -550,6 +604,7 @@ const SupervisorManagementTab = () => {
                     <TableRow>
                       <TableHead>Login</TableHead>
                       <TableHead>Nome</TableHead>
+                      <TableHead className="min-w-28">ID Imperium</TableHead>
                       <TableHead>Cidade</TableHead>
                       <TableHead>Supervisor</TableHead>
                       <TableHead>Frente</TableHead>
@@ -561,6 +616,13 @@ const SupervisorManagementTab = () => {
                       <TableRow key={getTechnicianKey(tecnico)}>
                         <TableCell className="font-mono text-xs text-muted-foreground">{tecnico.login}</TableCell>
                         <TableCell className="font-medium">{tecnico.nome}</TableCell>
+                        <TableCell>
+                          <TechnicianGatilhoIds
+                            tecnico={tecnico}
+                            vinculos={vinculosPorTecnico.get(getTechnicianKey(tecnico))}
+                            state={estadoVinculos}
+                          />
+                        </TableCell>
                         <TableCell>
                           <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
                             <MapPin className="size-3.5" />

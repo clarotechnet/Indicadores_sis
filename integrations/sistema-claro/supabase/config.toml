@@ -1,0 +1,4 @@
+project_id = "indicadores-gatilhos-origem"
+
+[functions.read-indicadores-gatilhos]
+verify_jwt = false # Only the Indicadores server has the dedicated integration token.

@@ -2,3 +2,6 @@ project_id = "indicadores-tec"
 
 [functions.sync-escalas]
 verify_jwt = false # The handler verifies the JWT with auth.getUser and the approved admin profile.
+
+[functions.consultar-gatilhos]
+verify_jwt = false # The handler verifies the JWT and the approved profile before querying.
