@@ -138,6 +138,7 @@ describe('monthly schedule page', () => {
     show();
     const first = await dayButton();
     const second = await dayButton('02');
+    expect(within(first).getByText('trabalhando', { exact: true })).toBeInTheDocument();
     expect(first).toHaveAccessibleName(/1 trabalhando; 1 de folga/);
     expect(second).toHaveAccessibleName(/0 trabalhando; 0 de folga/);
     first.focus();

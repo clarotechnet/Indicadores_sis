@@ -26,7 +26,7 @@ type Props = {
 };
 
 const DAY_TOTALS = [
-  { kind: 'work', label: 'Trabalho', short: 'T' },
+  { kind: 'work', label: 'trabalhando', short: 'T' },
   { kind: 'off', label: 'Folga', short: 'F' },
 ] as const;
 
@@ -154,8 +154,8 @@ const MonthCalendar = ({ month, rows, individual }: Props) => {
                         SCHEDULE_DAY_STYLES[kind],
                       )}
                     >
-                      <span className="font-semibold tabular-nums">{totals[kind]}</span>
-                      <span className="hidden md:inline">{totalLabel}</span>
+                      <span className="shrink-0 font-semibold tabular-nums">{totals[kind]}</span>
+                      <span className="hidden min-w-0 truncate md:inline">{totalLabel}</span>
                       <span className="md:hidden">{short}</span>
                     </span>
                   ))}
