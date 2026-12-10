@@ -5,6 +5,7 @@ import { BrowserRouter, Route, Routes, Navigate } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { TechnicianRequestDialog } from "@/components/TechnicianRequestDialog";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { CityProvider } from "@/contexts/CityContext";
 import { NotificationsProvider } from "@/contexts/NotificationsContext";
@@ -36,7 +37,7 @@ const RouteLoading = () => (
 );
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user, profile, loading, profileLoading, signOut } = useAuth();
+  const { user, profile, loading, profileLoading, signOut, canResubmitTechnicianRequest } = useAuth();
 
   if (loading || profileLoading) {
     return (
@@ -61,12 +62,17 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
             </h2>
             <p className="text-muted-foreground">
               {isRejected
-                ? 'Seu cadastro foi rejeitado. Entre em contato com o administrador.'
-                : 'Seu cadastro está aguardando aprovação de um administrador.'}
+                ? canResubmitTechnicianRequest
+                  ? 'Sua solicitação foi rejeitada. Informe seu login técnico para enviar um novo pedido.'
+                  : 'Seu cadastro foi rejeitado. Entre em contato com o administrador.'
+                : 'Seu acesso depende da aprovação de um administrador.'}
             </p>
-            <Button variant="outline" onClick={signOut} className="mt-4">
-              <LogOut className="h-4 w-4 mr-2" /> Sair
-            </Button>
+            <div className="flex flex-wrap justify-center gap-2">
+              {canResubmitTechnicianRequest && <TechnicianRequestDialog rejected={isRejected} />}
+              <Button variant="outline" onClick={signOut}>
+                <LogOut className="h-4 w-4 mr-2" /> Sair
+              </Button>
+            </div>
           </CardContent>
         </Card>
       </div>

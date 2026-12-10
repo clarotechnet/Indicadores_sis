@@ -410,6 +410,10 @@ export type Database = {
     };
     Views: Record<string, never>;
     Functions: {
+      reenviar_solicitacao_tecnico: {
+        Args: { p_login_tecnico: string };
+        Returns: boolean;
+      };
       import_indicadores_gatilhos_vinculos: {
         Args: { p_rows: Json };
         Returns: { salvos: number; cadastros_localizados: number; pendentes: number; preservados: number };

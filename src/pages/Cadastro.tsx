@@ -21,6 +21,8 @@ const Cadastro = () => {
   const [success, setSuccess] = useState(false);
   const [loading, setLoading] = useState(false);
   const { signUp } = useAuth();
+  const isTechnician = roleSolicitado === 'tecnico';
+  const missingTechnicianLogin = isTechnician && !loginTecnico.trim();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -35,7 +37,7 @@ const Cadastro = () => {
       return;
     }
 
-    if (roleSolicitado === 'tecnico' && !loginTecnico.trim()) {
+    if (missingTechnicianLogin) {
       setError('Informe o login do técnico para vincular seus dados.');
       return;
     }
@@ -43,7 +45,7 @@ const Cadastro = () => {
     setLoading(true);
     const { error } = await signUp(email, password, nome, {
       roleSolicitado,
-      loginTecnico: roleSolicitado === 'tecnico' ? loginTecnico : undefined,
+      loginTecnico: isTechnician ? loginTecnico.trim() : undefined,
     });
     setLoading(false);
 
@@ -118,18 +120,23 @@ const Cadastro = () => {
                 </SelectContent>
               </Select>
             </div>
-            {roleSolicitado === 'tecnico' && (
+            {isTechnician && (
               <div className="space-y-2">
-                <Label htmlFor="loginTecnico">Login do técnico</Label>
+                <Label htmlFor="loginTecnico" className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                  Login do técnico
+                  <span aria-hidden="true" className="text-xs font-normal text-muted-foreground">Obrigatório</span>
+                </Label>
                 <Input
                   id="loginTecnico"
-                  placeholder="Z498116"
+                  placeholder="Seu login técnico"
                   value={loginTecnico}
                   onChange={(e) => setLoginTecnico(e.target.value.toUpperCase())}
+                  autoComplete="off"
+                  autoCapitalize="characters"
+                  spellCheck={false}
                   required
                 />
               </div>
-
             )}
             <div className="space-y-2">
               <Label htmlFor="password">Senha</Label>
@@ -139,7 +146,7 @@ const Cadastro = () => {
               <Label htmlFor="confirmPassword">Confirmar senha</Label>
               <Input id="confirmPassword" type="password" placeholder="Confirme sua senha" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required />
             </div>
-            <Button type="submit" className="w-full" disabled={loading}>
+            <Button type="submit" className="w-full" disabled={loading || missingTechnicianLogin}>
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />}
               Cadastrar
             </Button>

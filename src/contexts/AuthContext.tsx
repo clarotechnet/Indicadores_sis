@@ -14,8 +14,10 @@ interface AuthContextType {
   profile: Profile | null;
   loading: boolean;
   profileLoading: boolean;
+  canResubmitTechnicianRequest: boolean;
   signIn: (email: string, password: string) => Promise<{ error: AuthError | null }>;
   signUp: (email: string, password: string, nome: string, options?: SignUpOptions) => Promise<{ error: AuthError | null }>;
+  resubmitTechnicianRequest: (login: string) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
 }
@@ -48,13 +50,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const profileRef = useRef<Profile | null>(null);
   const [loading, setLoading] = useState(true);
   const [profileLoading, setProfileLoading] = useState(false);
+  const [resubmissionAllowed, setResubmissionAllowed] = useState(false);
+  const canResubmitTechnicianRequest = resubmissionAllowed && Boolean(user && user.id === profile?.id);
 
-  const updateProfile = (nextProfile: Profile | null) => {
+  const updateProfile = (nextProfile: Profile | null, canResubmit = false) => {
     profileRef.current = nextProfile;
     setProfile(nextProfile);
+    setResubmissionAllowed(canResubmit);
   };
 
-  const fetchProfile = async (userId: string): Promise<Profile | null> => {
+  const updateAccessRequestProfile = (authUser: User, request: SolicitacaoAcesso | null | undefined) => {
+    const canResubmit = request === null || request?.status === 'rejeitado' || (
+      request?.status === 'pendente'
+      && (request.role_solicitado === 'user' || request.role_solicitado === 'tecnico')
+      && !normalizeTechnicianLogin(request.login_tecnico)
+    );
+    updateProfile(buildPendingProfile(authUser, request), Boolean(authUser.email) && canResubmit);
+  };
+
+  const fetchProfile = async (userId: string): Promise<Profile | null | undefined> => {
     const { data, error } = await supabase
       .from('profiles')
       .select('*')
@@ -64,7 +78,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (error) {
       console.error('Erro ao buscar perfil:', error);
       updateProfile(null);
-      return null;
+      return undefined;
     }
 
     const profileData = (data as Profile | null) ?? null;
@@ -72,7 +86,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return profileData;
   };
 
-  const fetchAccessRequest = async (userId: string): Promise<SolicitacaoAcesso | null> => {
+  const fetchAccessRequest = async (userId: string): Promise<SolicitacaoAcesso | null | undefined> => {
     const { data, error } = await supabase
       .from('solicitacoes_acesso')
       .select('*')
@@ -83,17 +97,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     if (error) {
       console.error('Erro ao buscar solicitação de acesso:', error);
-      return null;
+      return undefined;
     }
 
     return (data as SolicitacaoAcesso | null) ?? null;
   };
 
-  const createMissingProfile = async (authUser: User): Promise<Profile> => {
+  const createMissingAccessRequest = async (authUser: User) => {
     const nome = String(authUser.user_metadata?.nome ?? authUser.email?.split('@')[0] ?? 'Usuário');
     const email = authUser.email ?? '';
     const roleSolicitado = (authUser.user_metadata?.role_solicitado as UserRole | undefined) ?? 'user';
     const loginTecnico = normalizeTechnicianLogin(authUser.user_metadata?.login_tecnico);
+
+    if (roleSolicitado === 'tecnico' && !loginTecnico) {
+      updateAccessRequestProfile(authUser, null);
+      return;
+    }
 
     const { error } = await supabase
       .from('solicitacoes_acesso')
@@ -113,23 +132,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       console.error('Erro ao criar solicitação de acesso:', error);
     }
 
-    const solicitacao = await fetchAccessRequest(authUser.id);
-    const pendingProfile = buildPendingProfile(authUser, solicitacao);
-    updateProfile(pendingProfile);
-    return pendingProfile;
+    updateAccessRequestProfile(authUser, await fetchAccessRequest(authUser.id));
   };
 
   const ensureProfile = async (authUser: User) => {
     setProfileLoading(true);
     try {
       const existingProfile = await fetchProfile(authUser.id);
-      if (!existingProfile) {
+      if (existingProfile === null) {
         const solicitacao = await fetchAccessRequest(authUser.id);
-        if (solicitacao) {
-          updateProfile(buildPendingProfile(authUser, solicitacao));
-          return;
-        }
-        await createMissingProfile(authUser);
+        if (solicitacao === null) await createMissingAccessRequest(authUser);
+        else updateAccessRequestProfile(authUser, solicitacao);
       }
     } finally {
       setProfileLoading(false);
@@ -194,6 +207,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const roleSolicitado = options?.roleSolicitado ?? 'user';
     const loginTecnico = normalizeTechnicianLogin(options?.loginTecnico);
 
+    if (roleSolicitado === 'tecnico' && !loginTecnico) {
+      return { error: new AuthError('Informe o login do técnico para vincular seus dados.', 400) };
+    }
+
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
@@ -221,13 +238,36 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return { error };
   };
 
+  const resubmitTechnicianRequest = async (login: string) => {
+    const normalizedLogin = normalizeTechnicianLogin(login);
+    if (!normalizedLogin || normalizedLogin.length > 100 || /\s/.test(normalizedLogin)) {
+      return { error: 'Informe um login técnico válido.' };
+    }
+    if (!user || !canResubmitTechnicianRequest) {
+      return { error: 'Esta conta não pode reenviar a solicitação.' };
+    }
+
+    const { data, error } = await supabase.rpc('reenviar_solicitacao_tecnico', { p_login_tecnico: normalizedLogin });
+    if (error || data !== true) {
+      if (error?.code === 'PGRST202') return { error: 'O reenvio ainda não está disponível.' };
+      if (error?.code === '55000') return { error: 'Já existe uma solicitação que não pode ser reenviada.' };
+      return { error: 'Não foi possível reenviar a solicitação.' };
+    }
+
+    await ensureProfile(user);
+    return { error: null };
+  };
+
   const signOut = async () => {
     await supabase.auth.signOut();
     updateProfile(null);
   };
 
   return (
-    <AuthContext.Provider value={{ user, session, profile, loading, profileLoading, signIn, signUp, signOut, refreshProfile }}>
+    <AuthContext.Provider value={{
+      user, session, profile, loading, profileLoading, signIn, signUp, signOut, refreshProfile,
+      canResubmitTechnicianRequest, resubmitTechnicianRequest,
+    }}>
       {children}
     </AuthContext.Provider>
   );
