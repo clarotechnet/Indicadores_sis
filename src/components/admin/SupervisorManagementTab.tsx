@@ -166,6 +166,7 @@ const SupervisorManagementTab = () => {
   });
   const [search, setSearch] = useState('');
   const [supervisorFiltroId, setSupervisorFiltroId] = useState(ALL_FILTER);
+  const [statusFiltro, setStatusFiltro] = useState(ALL_FILTER);
 
   const podeConsultarVinculos = Boolean(
     selectedCity && profile?.role === 'admin' && profile.status_aprovacao === 'aprovado',
@@ -250,10 +251,11 @@ const SupervisorManagementTab = () => {
         ?.some((vinculo) => vinculo.id_externo.includes(term));
       const matchBusca = !term || matchId || [tecnico.login, tecnico.nome, tecnico.supervisor, tecnico.cidade, tecnico.frente]
         .some((value) => value?.toLocaleLowerCase('pt-BR').includes(term));
+      const matchStatus = statusFiltro === ALL_FILTER || tecnico.ativo === (statusFiltro === 'ativo');
 
-      return matchSupervisor && matchBusca;
+      return matchSupervisor && matchBusca && matchStatus;
     });
-  }, [search, supervisorSelecionado, tecnicos, vinculosPorTecnico]);
+  }, [search, statusFiltro, supervisorSelecionado, tecnicos, vinculosPorTecnico]);
 
   const totalTecnicosAtivos = useMemo(
     () => tecnicos.filter((tecnico) => tecnico.ativo).length,
@@ -502,7 +504,7 @@ const SupervisorManagementTab = () => {
             </Alert>
           )}
 
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(220px,1.4fr)_minmax(180px,0.7fr)_minmax(220px,0.9fr)]">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,0.85fr)_minmax(0,1fr)_minmax(8rem,0.65fr)]">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="admin-tecnico-busca">Buscar técnico</Label>
               <div className="relative">
@@ -538,6 +540,20 @@ const SupervisorManagementTab = () => {
                       </SelectItem>
                     ))}
                   </SelectGroup>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="admin-tecnico-status">Status</Label>
+              <Select value={statusFiltro} onValueChange={setStatusFiltro}>
+                <SelectTrigger id="admin-tecnico-status">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={ALL_FILTER}>Todos</SelectItem>
+                  <SelectItem value="ativo">Ativos</SelectItem>
+                  <SelectItem value="inativo">Inativos</SelectItem>
                 </SelectContent>
               </Select>
             </div>

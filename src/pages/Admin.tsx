@@ -6,11 +6,13 @@ import DashboardHeader from '@/components/DashboardHeader';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import SupervisorManagementTab from '@/components/admin/SupervisorManagementTab';
-import { CheckCircle, XCircle, Clock, Users, Loader2, ArrowLeft, UserPlus, ShieldCheck, Settings } from 'lucide-react';
+import { CheckCircle, XCircle, Clock, Users, Loader2, ArrowLeft, UserPlus, ShieldCheck, Settings, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import type { Profile, StatusAprovacao, SolicitacaoAcesso, UserRole } from '@/types/database';
 import { USER_ROLE_LABELS } from '@/types/database';
@@ -22,6 +24,7 @@ const statusConfig: Record<StatusAprovacao, { label: string; variant: 'default' 
 };
 
 const ROLE_ORDER = ['admin', 'tecnico', 'user'];
+const nameKey = (name: string) => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().replace(/\s+/g, ' ').toLowerCase();
 
 const getRoleLabel = (role: string) =>
   USER_ROLE_LABELS[role as UserRole] ??
@@ -39,6 +42,7 @@ const Admin = () => {
   const [updating, setUpdating] = useState<string | null>(null);
   const [selectedRoles, setSelectedRoles] = useState<Record<string, UserRole>>({});
   const [userRoleFilter, setUserRoleFilter] = useState('all');
+  const [userNameSearch, setUserNameSearch] = useState('');
 
   const userRoleStats = React.useMemo(() => {
     const counts = new Map<string, number>();
@@ -60,10 +64,12 @@ const Admin = () => {
       });
   }, [users]);
 
-  const filteredUsers = React.useMemo(
-    () => userRoleFilter === 'all' ? users : users.filter((user) => String(user.role) === userRoleFilter),
-    [userRoleFilter, users],
-  );
+  const filteredUsers = React.useMemo(() => {
+    const name = nameKey(userNameSearch);
+    return users.filter((user) =>
+      (userRoleFilter === 'all' || String(user.role) === userRoleFilter) && nameKey(user.nome).includes(name),
+    );
+  }, [userNameSearch, userRoleFilter, users]);
 
   useEffect(() => {
     if (profile?.role !== 'admin') {
@@ -466,25 +472,37 @@ const Admin = () => {
                   </div>
                 ) : (
                   <>
-                    <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center">
-                      <span className="text-sm font-medium text-foreground">Tipo de acesso</span>
-                      <Select value={userRoleFilter} onValueChange={setUserRoleFilter}>
-                        <SelectTrigger className="w-full sm:w-60">
-                          <SelectValue placeholder="Todos os tipos" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="all">Todos ({users.length})</SelectItem>
-                          {userRoleStats.map((item) => (
-                            <SelectItem key={item.role} value={item.role}>
-                              {item.label} ({item.count})
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                    <div className="mb-4 grid max-w-2xl gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(11rem,14rem)]">
+                      <div className="space-y-1.5">
+                        <Label htmlFor="admin-user-name">Buscar por nome</Label>
+                        <div className="relative">
+                          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                          <Input
+                            id="admin-user-name" type="search" className="pl-9" placeholder="Nome do usuário"
+                            value={userNameSearch} onChange={(event) => setUserNameSearch(event.currentTarget.value)}
+                          />
+                        </div>
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="admin-user-role">Tipo de acesso</Label>
+                        <Select value={userRoleFilter} onValueChange={setUserRoleFilter}>
+                          <SelectTrigger id="admin-user-role">
+                            <SelectValue placeholder="Todos os tipos" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="all">Todos ({users.length})</SelectItem>
+                            {userRoleStats.map((item) => (
+                              <SelectItem key={item.role} value={item.role}>
+                                {item.label} ({item.count})
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
                     </div>
                     {filteredUsers.length === 0 ? (
                       <div className="py-12 text-center text-muted-foreground">
-                        Nenhum usuário aprovado neste tipo de acesso.
+                        Nenhum usuário aprovado para os filtros selecionados.
                       </div>
                     ) : (
                       <>

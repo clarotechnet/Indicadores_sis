@@ -4,6 +4,7 @@ import {
   AlertCircle, BarChart3, CalendarDays, CircleCheck, CircleMinus, Loader2, Percent, RefreshCw, Search, Target,
 } from 'lucide-react';
 import DashboardHeader from '@/components/DashboardHeader';
+import { GatilhoManualMappingDialog } from '@/components/gatilhos/GatilhoManualMappingDialog';
 import { GatilhoMappingDialog } from '@/components/gatilhos/GatilhoMappingDialog';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -19,6 +20,7 @@ import { fetchGatilhos } from '@/lib/gatilhosQueries';
 import {
   canReadGatilhos,
   GATILHO_CIDADES,
+  isImperiumId,
   normalizeGatilhoName,
   type GatilhoPeriodo,
   type GatilhoResultado,
@@ -180,11 +182,12 @@ function ResumoGatilhos({ rows }: { rows: GatilhoResultado[] }) {
 
 type TeamFilters = { city: string; supervisor: string; search: string };
 
-function GatilhosEquipe({ rows, fechado, filters, onChange }: {
+function GatilhosEquipe({ rows, fechado, filters, onChange, onLinkSaved }: {
   rows: GatilhoResultado[];
   fechado: boolean;
   filters: TeamFilters;
   onChange: Dispatch<SetStateAction<TeamFilters>>;
+  onLinkSaved: () => void;
 }) {
   const { city, supervisor, search } = filters;
   const cityRows = rows.filter((row) => city === ALL || row.cidade === city);
@@ -267,9 +270,17 @@ function GatilhosEquipe({ rows, fechado, filters, onChange }: {
                       ID {row.id_externo}{row.login_tecnico ? ' \u00b7 ' + row.login_tecnico : ''}
                     </p>
                     {row.vinculo !== 'confirmado' && (
-                      <Badge className="mt-1" variant="outline">
-                        {row.vinculo === 'pendente' ? 'V\u00ednculo pendente' : 'Sem v\u00ednculo'}
-                      </Badge>
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                        <Badge variant="outline">
+                          {row.vinculo === 'pendente' ? 'V\u00ednculo pendente' : 'Sem v\u00ednculo'}
+                        </Badge>
+                        {row.cidade && row.titular && isImperiumId(row.id_externo) && (
+                          <GatilhoManualMappingDialog
+                            target={{ id_externo: row.id_externo, titular: row.titular, cidade: row.cidade }}
+                            onSaved={onLinkSaved}
+                          />
+                        )}
+                      </div>
                     )}
                   </TableCell>
                   <TableCell>
@@ -302,6 +313,7 @@ export default function Gatilhos() {
   const { profile } = useAuth();
   const { selectedCity } = useCity();
   const queryClient = useQueryClient();
+  const refreshLinks = () => void queryClient.invalidateQueries({ queryKey: ['gatilhos'] });
   const isAdmin = profile?.role === 'admin';
   const enabled = canReadGatilhos(profile);
   const [inicio, setInicio] = useState<string | null>(null);
@@ -334,7 +346,7 @@ export default function Gatilhos() {
           </div>
           {enabled && (
             <div className="flex flex-wrap gap-2">
-              {isAdmin && <GatilhoMappingDialog onSaved={() => void queryClient.invalidateQueries({ queryKey: ['gatilhos'] })} />}
+              {isAdmin && <GatilhoMappingDialog onSaved={refreshLinks} />}
               <Button variant="outline" onClick={() => void query.refetch()} disabled={query.isFetching}>
                 <RefreshCw className={'mr-2 size-4' + (query.isFetching ? ' animate-spin' : '')} /> Atualizar
               </Button>
@@ -389,6 +401,7 @@ export default function Gatilhos() {
             fechado={Boolean(data.periodo?.fechado_em)}
             filters={filters}
             onChange={setFilters}
+            onLinkSaved={refreshLinks}
           />
         ) : (
           data.rows.map((result) => <MeuGatilho key={result.id_externo} result={result} fechado={Boolean(data.periodo?.fechado_em)} />)

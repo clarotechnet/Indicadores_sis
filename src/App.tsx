@@ -7,7 +7,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { TechnicianRequestDialog } from "@/components/TechnicianRequestDialog";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
-import { CityProvider } from "@/contexts/CityContext";
+import { CityProvider, useCity } from "@/contexts/CityContext";
 import { NotificationsProvider } from "@/contexts/NotificationsContext";
 import Login from "./pages/Login";
 import Cadastro from "./pages/Cadastro";
@@ -38,14 +38,9 @@ const RouteLoading = () => (
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, profile, loading, profileLoading, signOut, canResubmitTechnicianRequest } = useAuth();
+  const { resolvingCity } = useCity();
 
-  if (loading || profileLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    );
-  }
+  if (loading || profileLoading || resolvingCity) return <RouteLoading />;
 
   if (!user) return <Navigate to="/login" replace />;
 

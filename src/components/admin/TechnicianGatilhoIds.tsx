@@ -56,7 +56,7 @@ export function TechnicianGatilhoIds({ tecnico, vinculos, state }: {
                 <dd className="break-words font-mono">{vinculo.login_tecnico}</dd>
                 <dt className="text-muted-foreground">Cidade</dt>
                 <dd className="break-words">{vinculo.cidade}</dd>
-                <dt className="text-muted-foreground">Titular importado</dt>
+                <dt className="text-muted-foreground">Titular no Sistema Claro</dt>
                 <dd className="break-words">{vinculo.titular}</dd>
                 <dt className="text-muted-foreground">Cadastro</dt>
                 <dd className="break-words font-medium">{situacao}</dd>

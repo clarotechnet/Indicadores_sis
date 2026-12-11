@@ -39,7 +39,7 @@ const adminNavItem = { path: '/admin', label: 'Configurações', icon: ShieldChe
 const DashboardHeader: React.FC = () => {
   const { profile, signOut } = useAuth();
   const { unreadCount } = useNotifications();
-  const { selectedCity, setSelectedCity } = useCity();
+  const { selectedCity, setSelectedCity, fixedCity } = useCity();
   const navigate = useNavigate();
   const location = useLocation();
   const profileRole = profile?.role ?? 'user';
@@ -79,6 +79,15 @@ const DashboardHeader: React.FC = () => {
     hour: '2-digit',
     minute: '2-digit',
   }).format(new Date());
+
+  const cityLabel = (
+    <>
+      <Building2 className="size-4 shrink-0 text-muted-foreground" />
+      <span className="truncate">{selectedCity || 'Selecione uma cidade'}</span>
+      {selectedCity && <MapPin className="size-3.5 shrink-0 text-primary" />}
+    </>
+  );
+  const cityLabelClass = 'flex min-w-0 items-center gap-2 rounded-md px-1 text-sm font-semibold text-foreground';
 
   const renderNavItem = (item: (typeof navItems)[number]) => {
     const Icon = item.icon;
@@ -202,17 +211,19 @@ const DashboardHeader: React.FC = () => {
 
             <div className="min-w-0">
               <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleChangeCity}
-                  disabled={!selectedCity}
-                  className="flex cursor-pointer items-center gap-2 rounded-md px-1 text-sm font-semibold text-foreground transition-colors hover:text-primary disabled:cursor-default disabled:hover:text-foreground"
-                  title="Trocar cidade"
-                >
-                  <Building2 className="size-4 text-muted-foreground" />
-                  <span className="truncate">{selectedCity || 'Selecione uma cidade'}</span>
-                  {selectedCity && <MapPin className="size-3.5 text-primary" />}
-                </button>
+                {fixedCity ? (
+                  <span className={cityLabelClass}>{cityLabel}</span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleChangeCity}
+                    disabled={!selectedCity}
+                    className={cn(cityLabelClass, 'cursor-pointer transition-colors hover:text-primary disabled:cursor-default disabled:hover:text-foreground')}
+                    title="Trocar cidade"
+                  >
+                    {cityLabel}
+                  </button>
+                )}
               </div>
               <p className="mt-0.5 text-xs text-muted-foreground">Gestão operacional TechNET</p>
             </div>

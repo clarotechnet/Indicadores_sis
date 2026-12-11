@@ -1,5 +1,5 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCity } from '@/contexts/CityContext';
 import { Card, CardContent } from '@/components/ui/card';
@@ -21,7 +21,7 @@ const cityFlags: Record<Cidade, string> = {
 
 const SelecionarCidade = () => {
   const { profile, signOut, profileLoading } = useAuth();
-  const { setSelectedCity } = useCity();
+  const { fixedCity, setSelectedCity } = useCity();
   const navigate = useNavigate();
 
   if (profileLoading) {
@@ -52,6 +52,8 @@ const SelecionarCidade = () => {
       </div>
     );
   }
+
+  if (fixedCity) return <Navigate to="/dashboard" replace />;
 
   const handleSelectCity = (city: Cidade) => {
     setSelectedCity(city);
@@ -85,7 +87,11 @@ const SelecionarCidade = () => {
             Seleção de cidade
           </div>
           <h2 className="text-2xl sm:text-3xl font-display font-bold text-foreground">Selecionar cidade</h2>
-          <p className="text-muted-foreground mt-2 text-sm sm:text-lg">Escolha a cidade que deseja acessar</p>
+          <p className="text-muted-foreground mt-2 text-sm sm:text-lg">
+            {profile?.role === 'tecnico'
+              ? 'Não encontramos uma única cidade para seu login. Selecione a sua cidade.'
+              : 'Escolha a cidade que deseja acessar'}
+          </p>
         </div>
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 max-w-5xl mx-auto">

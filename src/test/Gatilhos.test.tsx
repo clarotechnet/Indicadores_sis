@@ -1,13 +1,18 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GatilhoResultado } from '../../supabase/functions/_shared/gatilhos';
 
-const mocks = vi.hoisted(() => ({ auth: vi.fn(), fetch: vi.fn() }));
+const mocks = vi.hoisted(() => ({ auth: vi.fn(), fetch: vi.fn(), fetchTechnicians: vi.fn(), saveManual: vi.fn() }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: mocks.auth }));
 vi.mock('@/contexts/CityContext', () => ({ useCity: () => ({ selectedCity: 'NATAL/PARNAMIRIM' }) }));
 vi.mock('@/components/DashboardHeader', () => ({ default: () => <header>Painel</header> }));
-vi.mock('@/lib/gatilhosQueries', () => ({ fetchGatilhos: mocks.fetch, saveGatilhoMappings: vi.fn() }));
+vi.mock('@/lib/gatilhosQueries', () => ({
+  fetchGatilhos: mocks.fetch,
+  saveGatilhoMappings: vi.fn(),
+  fetchGatilhoLinkTechnicians: mocks.fetchTechnicians,
+  saveManualGatilhoMapping: mocks.saveManual,
+}));
 
 import Gatilhos from '@/pages/Gatilhos';
 
@@ -46,8 +51,19 @@ function expectKpi(label: string, value: string) {
 
 beforeEach(() => {
   HTMLElement.prototype.scrollIntoView ??= vi.fn();
+  vi.stubGlobal('ResizeObserver', class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  });
   vi.clearAllMocks();
+  mocks.fetchTechnicians.mockResolvedValue([
+    { login: 'Z1234', nome: 'PESSOA A CADASTRADA', supervisor: 'SUPERVISOR A' },
+    { login: 'Z5678', nome: 'PESSOA B CADASTRADA', supervisor: 'SUPERVISOR B' },
+  ]);
+  mocks.saveManual.mockResolvedValue(undefined);
 });
+afterEach(() => vi.unstubAllGlobals());
 
 describe('Gatilhos page', () => {
   it('shows the individual result without administrative controls', async () => {
@@ -57,8 +73,49 @@ describe('Gatilhos page', () => {
     expect(screen.getByText('Faltam 1.904,47 pts')).toBeVisible();
     expect(screen.getByText('Premia\u00e7\u00e3o estimada')).toBeVisible();
     expect(screen.queryByRole('button', { name: /Importar/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Vincular/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('combobox', { name: 'Cidade' })).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Resumo dos Gatilhos' })).not.toBeInTheDocument();
+  });
+
+  it('links an unlinked ID to the selected login and refreshes the results', async () => {
+    const unlinked = { ...result, vinculo: 'ausente' as const, login_tecnico: null, supervisor: null };
+    mocks.fetch.mockResolvedValueOnce(payload([unlinked])).mockResolvedValue(payload([result]));
+    show('admin');
+    const action = await screen.findByRole('button', { name: 'Vincular t\u00e9cnico ao ID 501' });
+    expect(mocks.fetchTechnicians).not.toHaveBeenCalled();
+    fireEvent.click(action);
+
+    const dialog = within(await screen.findByRole('dialog', { name: 'Vincular t\u00e9cnico' }));
+    expect(dialog.getByText('ID Imperium 501 \u00b7 NATAL/PARNAMIRIM')).toBeVisible();
+    expect(dialog.getByText('PESSOA A', { exact: true })).toBeVisible();
+    await dialog.findByRole('radio', { name: /Z1234/ });
+    expect(mocks.fetchTechnicians).toHaveBeenCalledWith('NATAL/PARNAMIRIM', expect.any(AbortSignal));
+    const save = dialog.getByRole('button', { name: 'Salvar v\u00ednculo' });
+    expect(save).toBeDisabled();
+    fireEvent.change(dialog.getByRole('textbox', { name: 'Buscar no cadastro' }), { target: { value: 'z1234' } });
+    expect(dialog.queryByRole('radio', { name: /Z5678/ })).not.toBeInTheDocument();
+    fireEvent.click(dialog.getByRole('radio', { name: /Z1234/ }));
+    fireEvent.click(save);
+
+    expect(mocks.saveManual).toHaveBeenCalledWith({
+      id_externo: '501', titular: 'PESSOA A', cidade: 'NATAL/PARNAMIRIM', login_tecnico: 'Z1234', supervisor: null,
+    });
+    expect(await screen.findByText('ID 501 \u00b7 Z1234')).toBeVisible();
+    expect(screen.queryByRole('button', { name: /Vincular/ })).not.toBeInTheDocument();
+  });
+
+  it('keeps the selection open when a pending link cannot be saved', async () => {
+    mocks.fetch.mockResolvedValue(payload([{ ...result, vinculo: 'pendente', login_tecnico: null }]));
+    mocks.saveManual.mockRejectedValue(new Error('Cadastro indisponivel'));
+    show('admin');
+    fireEvent.click(await screen.findByRole('button', { name: /Vincular t.cnico ao ID 501/ }));
+    const dialog = within(await screen.findByRole('dialog'));
+    fireEvent.click(await dialog.findByRole('radio', { name: /Z1234/ }));
+    fireEvent.click(dialog.getByRole('button', { name: /Salvar v.nculo/ }));
+    expect(await dialog.findByRole('alert')).toHaveTextContent('Cadastro indisponivel');
+    expect(dialog.getByRole('radio', { name: /Z1234/ })).toBeChecked();
+    expect(mocks.fetch).toHaveBeenCalledTimes(1);
   });
 
   it('summarizes only the rows shown to admin and excludes results without a tier from the rate', async () => {

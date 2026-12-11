@@ -35,6 +35,8 @@ O arquivo aceita colunas comuns ou tabelas separadas por barras em uma coluna. O
 
 Use uma conta de teste com perfil Técnico aprovado e vínculo validado. Como administrador, selecione **Todas as cidades** e procure pelo ID associado a essa conta. Depois, entre com a conta de teste e confirme que a visualização mostra apenas os resultados do próprio login e não oferece a ação de importar. Compare o **mesmo período** na origem e no painel. Um período aberto mostra premiação estimada, não confirmação de pagamento.
 
-Em **Configurações → Técnicos**, a coluna **ID Imperium** mostra a associação salva para o login e a cidade de cada técnico. A busca aceita o ID, e o detalhe mostra o titular informado na planilha e a situação do cadastro. Correções continuam sendo feitas pela importação de vínculos.
+Para cadastrar um ID sem planilha, abra **Gatilhos** como administrador e clique em **Vincular** na linha do resultado. Confira o titular e o ID, procure pelo nome ou login no cadastro ativo da mesma cidade e selecione o titular correto. O vínculo salvo usa o login selecionado e busca o supervisor do cadastro. Vínculos já validados não são oferecidos para edição nessa ação.
+
+Em **Configurações → Técnicos**, a coluna **ID Imperium** mostra a associação salva para o login e a cidade de cada técnico. A busca aceita o ID, e o detalhe mostra o titular no Sistema Claro e a situação do cadastro. Correções de vínculos já validados continuam sendo feitas pela importação de vínculos.
 
 Testes locais: `npm test`, `supabase/tests/gatilhos_rls.sql` e `integrations/sistema-claro/supabase/tests/gatilhos_projection.sql`. Rode os dois arquivos de teste SQL somente em um PostgreSQL local, vazio e descartável.

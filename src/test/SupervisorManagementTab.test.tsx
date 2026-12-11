@@ -37,6 +37,7 @@ function show() {
 const table = () => within(screen.getByRole('table'));
 
 beforeEach(() => {
+  HTMLElement.prototype.scrollIntoView ??= vi.fn();
   vi.resetAllMocks();
   mocks.auth.mockReturnValue({ profile: { id: 'admin-fixture', role: 'admin', status_aprovacao: 'aprovado' } });
   mocks.from.mockImplementation((name: string) => ({
@@ -49,6 +50,42 @@ beforeEach(() => {
     { ...mapping, id_externo: '47002', cidade: 'RECIFE' },
     { ...mapping, id_externo: '47003', cadastro_nome: null },
   ]);
+});
+
+it('combines technician status, supervisor and search without changing the city totals', async () => {
+  const inactive = { ...first, login: 'Z900003', nome: 'PESSOA INATIVA A', ativo: false };
+  const otherTeam = { ...inactive, login: 'Z900004', nome: 'PESSOA INATIVA B', supervisor: 'EQUIPE B' };
+  const supervisor = { id: 1, nome: 'EQUIPE A', nome_normalizado: 'EQUIPE A', cidade, ativo: true };
+  mocks.from.mockImplementation((name: string) => ({
+    select: vi.fn().mockReturnThis(),
+    eq: vi.fn().mockReturnThis(),
+    order: vi.fn().mockResolvedValue({
+      data: name === 'dados_tecnicos' ? [first, inactive, otherTeam] : [supervisor], error: null,
+    }),
+  }));
+  show();
+  await tableReady();
+  expect(table().getAllByRole('row')).toHaveLength(4);
+
+  const status = screen.getByRole('combobox', { name: 'Status' });
+  fireEvent.keyDown(status, { key: 'Enter' });
+  fireEvent.keyDown(await screen.findByRole('option', { name: 'Ativos' }), { key: 'Enter' });
+  expect(table().getByRole('row', { name: /Z900001/ })).toBeVisible();
+  expect(table().queryByRole('row', { name: /Z900003/ })).not.toBeInTheDocument();
+
+  fireEvent.keyDown(status, { key: 'Enter' });
+  fireEvent.keyDown(await screen.findByRole('option', { name: 'Inativos' }), { key: 'Enter' });
+  expect(table().getByRole('row', { name: /Z900003/ })).toBeVisible();
+  expect(table().getByRole('row', { name: /Z900004/ })).toBeVisible();
+  expect(table().queryByRole('row', { name: /Z900001/ })).not.toBeInTheDocument();
+
+  fireEvent.keyDown(screen.getByRole('combobox', { name: 'Supervisor' }), { key: 'Enter' });
+  fireEvent.keyDown(await screen.findByRole('option', { name: 'EQUIPE A' }), { key: 'Enter' });
+  expect(table().queryByRole('row', { name: /Z900004/ })).not.toBeInTheDocument();
+  expect(screen.getByText('1 ativos de 3 t\u00e9cnicos')).toBeVisible();
+
+  fireEvent.change(screen.getByRole('textbox', { name: /Buscar t.cnico/ }), { target: { value: 'Z900001' } });
+  expect(screen.queryByRole('table')).not.toBeInTheDocument();
 });
 
 describe('ID Imperium no cadastro de t\u00e9cnicos', () => {
