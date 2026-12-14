@@ -62,23 +62,23 @@ function GatilhoProgress({ result }: { result: GatilhoResultado }) {
   );
 }
 
-function Composicao({ result, compact = false }: { result: GatilhoResultado; compact?: boolean }) {
-  const items = [
-    ['Instalador', result.valor_instalador],
-    ['Auxiliar', result.valor_auxiliar],
-    ['Deslocamento', result.valor_deslocamento],
-  ] as const;
-  return (
-    <dl className={compact ? 'space-y-1 text-xs' : 'flex flex-wrap gap-x-8 gap-y-2 text-sm'}>
-      {items.map(([label, value]) => (
-        <div key={label} className={compact ? 'flex items-baseline justify-between gap-3' : 'space-y-0.5'}>
-          <dt className="text-muted-foreground">{label}</dt>
-          <dd className="whitespace-nowrap font-medium tabular-nums">{money.format(value)}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
+// function Composicao({ result, compact = false }: { result: GatilhoResultado; compact?: boolean }) {
+//   const items = [
+//     ['Instalador', result.valor_instalador],
+//     ['Auxiliar', result.valor_auxiliar],
+//     ['Deslocamento', result.valor_deslocamento],
+//   ] as const;
+//   return (
+//     <dl className={compact ? 'space-y-1 text-xs' : 'flex flex-wrap gap-x-8 gap-y-2 text-sm'}>
+//       {items.map(([label, value]) => (
+//         <div key={label} className={compact ? 'flex items-baseline justify-between gap-3' : 'space-y-0.5'}>
+//           <dt className="text-muted-foreground">{label}</dt>
+//           <dd className="whitespace-nowrap font-medium tabular-nums">{money.format(value)}</dd>
+//         </div>
+//       ))}
+//     </dl>
+//   );
+// }
 
 function MeuGatilho({ result, fechado }: { result: GatilhoResultado; fechado: boolean }) {
   return (
@@ -113,10 +113,10 @@ function MeuGatilho({ result, fechado }: { result: GatilhoResultado; fechado: bo
           <h3 className="text-sm font-medium">{'Progresso do gatilho'}</h3>
           <GatilhoProgress result={result} />
         </div>
-        <div className="space-y-2">
+        {/* <div className="space-y-2">
           <h3 className="text-sm font-medium">{'Composi\u00e7\u00e3o'}</h3>
           <Composicao result={result} />
-        </div>
+        </div> */}
       </div>
     </section>
   );
@@ -256,7 +256,7 @@ function GatilhosEquipe({ rows, fechado, filters, onChange, onLinkSaved }: {
                 <TableHead scope="col">{'Titular / ID'}</TableHead>
                 <TableHead scope="col">Cidade / Tipo</TableHead>
                 <TableHead scope="col" className="text-right">{'Pontua\u00e7\u00e3o'}</TableHead>
-                <TableHead scope="col">{'Composi\u00e7\u00e3o'}</TableHead>
+                {/* <TableHead scope="col">{'Composi\u00e7\u00e3o'}</TableHead> */}
                 <TableHead scope="col">Gatilho</TableHead>
                 <TableHead scope="col" className="text-right">{'Premia\u00e7\u00e3o '}{fechado ? 'apurada' : 'estimada'}</TableHead>
               </TableRow>
@@ -290,7 +290,7 @@ function GatilhosEquipe({ rows, fechado, filters, onChange, onLinkSaved }: {
                   <TableCell className="whitespace-nowrap text-right font-semibold tabular-nums">
                     {points.format(row.pontuacao)}
                   </TableCell>
-                  <TableCell><Composicao result={row} compact /></TableCell>
+                  {/* <TableCell><Composicao result={row} compact /></TableCell> */}
                   <TableCell className="min-w-[155px] space-y-1.5">
                     <p className="font-medium">{tierLabel(row)}</p>
                     <GatilhoProgress result={row} />
