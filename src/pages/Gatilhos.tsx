@@ -54,7 +54,7 @@ function GatilhoProgress({ result }: { result: GatilhoResultado }) {
   const value = Math.min(100, (pontuacao / proxima_meta) * 100);
   const label = 'Meta da faixa ' + proximo_nivel + ': ' + points.format(proxima_meta) + ' pts';
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-1 leading-snug">
       <p className="text-xs text-muted-foreground">{label}</p>
       <Progress value={value} className="h-1.5" aria-label={label} />
       <p className="text-xs tabular-nums">Faltam {points.format(Math.max(0, proxima_meta - pontuacao))} pts</p>
@@ -62,31 +62,13 @@ function GatilhoProgress({ result }: { result: GatilhoResultado }) {
   );
 }
 
-// function Composicao({ result, compact = false }: { result: GatilhoResultado; compact?: boolean }) {
-//   const items = [
-//     ['Instalador', result.valor_instalador],
-//     ['Auxiliar', result.valor_auxiliar],
-//     ['Deslocamento', result.valor_deslocamento],
-//   ] as const;
-//   return (
-//     <dl className={compact ? 'space-y-1 text-xs' : 'flex flex-wrap gap-x-8 gap-y-2 text-sm'}>
-//       {items.map(([label, value]) => (
-//         <div key={label} className={compact ? 'flex items-baseline justify-between gap-3' : 'space-y-0.5'}>
-//           <dt className="text-muted-foreground">{label}</dt>
-//           <dd className="whitespace-nowrap font-medium tabular-nums">{money.format(value)}</dd>
-//         </div>
-//       ))}
-//     </dl>
-//   );
-// }
-
 function MeuGatilho({ result, fechado }: { result: GatilhoResultado; fechado: boolean }) {
   return (
-    <section className="space-y-5 border-y py-5" aria-label={'Resultado do ID ' + result.id_externo}>
+    <section className="space-y-4 border-y py-4 sm:py-5" aria-label={'Resultado do ID ' + result.id_externo}>
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 space-y-1">
           <h2 className="break-words text-lg font-semibold">{result.titular}</h2>
-          <p className="text-sm text-muted-foreground">
+          <p className="break-words text-sm text-muted-foreground">
             ID {result.id_externo} {'\u00b7'} {result.login_tecnico} {'\u00b7'} {result.cidade}
           </p>
         </div>
@@ -108,15 +90,9 @@ function MeuGatilho({ result, fechado }: { result: GatilhoResultado; fechado: bo
           <dd className="break-words text-2xl font-semibold tabular-nums">{money.format(result.premio)}</dd>
         </div>
       </dl>
-      <div className="grid gap-5 md:grid-cols-2">
-        <div className="space-y-2">
-          <h3 className="text-sm font-medium">{'Progresso do gatilho'}</h3>
-          <GatilhoProgress result={result} />
-        </div>
-        {/* <div className="space-y-2">
-          <h3 className="text-sm font-medium">{'Composi\u00e7\u00e3o'}</h3>
-          <Composicao result={result} />
-        </div> */}
+      <div className="max-w-lg space-y-2">
+        <h3 className="text-sm font-medium">Progresso do gatilho</h3>
+        <GatilhoProgress result={result} />
       </div>
     </section>
   );
@@ -250,22 +226,24 @@ function GatilhosEquipe({ rows, fechado, filters, onChange, onLinkSaved }: {
       </div>
       {filtered.length ? (
         <div className="min-w-0 rounded-md border bg-card">
-          <Table className="min-w-[960px]" aria-label={'Resultados dos Gatilhos'}>
+          <Table
+            className="min-w-[44rem] table-fixed [&_td]:break-words [&_td]:px-3 [&_td]:py-2.5 [&_th]:h-10 [&_th]:break-words [&_th]:px-3 [&_th]:py-2"
+            aria-label="Resultados dos Gatilhos"
+          >
             <TableHeader>
               <TableRow>
-                <TableHead scope="col">{'Titular / ID'}</TableHead>
-                <TableHead scope="col">Cidade / Tipo</TableHead>
-                <TableHead scope="col" className="text-right">{'Pontua\u00e7\u00e3o'}</TableHead>
-                {/* <TableHead scope="col">{'Composi\u00e7\u00e3o'}</TableHead> */}
-                <TableHead scope="col">Gatilho</TableHead>
-                <TableHead scope="col" className="text-right">{'Premia\u00e7\u00e3o '}{fechado ? 'apurada' : 'estimada'}</TableHead>
+                <TableHead scope="col" className="w-[27%]">Titular / ID</TableHead>
+                <TableHead scope="col" className="w-[18%]">Cidade / Tipo</TableHead>
+                <TableHead scope="col" className="w-[13%] text-right">{'Pontua\u00e7\u00e3o'}</TableHead>
+                <TableHead scope="col" className="w-[25%]">Gatilho</TableHead>
+                <TableHead scope="col" className="w-[17%] text-right">{'Premia\u00e7\u00e3o '}{fechado ? 'apurada' : 'estimada'}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filtered.map((row) => (
                 <TableRow key={row.id_externo}>
-                  <TableCell className="min-w-[190px] max-w-[300px]">
-                    <p className="break-words font-medium">{row.titular ?? 'Titular n\u00e3o identificado'}</p>
+                  <TableCell className="leading-snug">
+                    <p className="font-medium">{row.titular ?? 'Titular n\u00e3o identificado'}</p>
                     <p className="text-xs text-muted-foreground">
                       ID {row.id_externo}{row.login_tecnico ? ' \u00b7 ' + row.login_tecnico : ''}
                     </p>
@@ -283,19 +261,20 @@ function GatilhosEquipe({ rows, fechado, filters, onChange, onLinkSaved }: {
                       </div>
                     )}
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="leading-snug">
                     <p>{row.cidade ?? 'Sem cidade'}</p>
                     <p className="text-xs text-muted-foreground">{typeLabel(row)}</p>
                   </TableCell>
-                  <TableCell className="whitespace-nowrap text-right font-semibold tabular-nums">
+                  <TableCell className="text-right font-semibold tabular-nums">
                     {points.format(row.pontuacao)}
                   </TableCell>
-                  {/* <TableCell><Composicao result={row} compact /></TableCell> */}
-                  <TableCell className="min-w-[155px] space-y-1.5">
-                    <p className="font-medium">{tierLabel(row)}</p>
-                    <GatilhoProgress result={row} />
+                  <TableCell>
+                    <div className="max-w-xs space-y-1">
+                      <p className="font-medium leading-snug">{tierLabel(row)}</p>
+                      <GatilhoProgress result={row} />
+                    </div>
                   </TableCell>
-                  <TableCell className="whitespace-nowrap text-right font-semibold tabular-nums">
+                  <TableCell className="text-right font-semibold tabular-nums">
                     {money.format(row.premio)}
                     {row.tipo === 'DUPLA' && <p className="text-xs font-normal text-muted-foreground">Da dupla</p>}
                   </TableCell>

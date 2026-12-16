@@ -4,6 +4,8 @@ A aba **Gatilhos** consulta somente a apuração do Sistema Claro. Não há cóp
 
 Administradores aprovados veem todos os resultados e cidades. Técnicos aprovados veem os IDs do próprio login no cadastro ativo da sua cidade, desde que o titular e a cidade também correspondam à origem. Não há correspondência aproximada de nomes. Para duplas, a premiação é a da equipe; o painel não infere um valor individual. O perfil Padrão não tem acesso.
 
+A resposta de `consultar-gatilhos` omite a composição de instalador, auxiliar e deslocamento para todos os perfis. Permanecem a pontuação, a faixa e a premiação final. Essa restrição passa a valer com a publicação da função no projeto Indicadores; não requer SQL nem alteração no Sistema Claro.
+
 ## Ativação manual
 
 São **dois projetos Supabase**. A conexão não usa o token de Supervisores ou RH.

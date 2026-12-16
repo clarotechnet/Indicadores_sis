@@ -56,7 +56,7 @@ describe('planilha de v\u00ednculos', () => {
 const period = { inicio: '2026-10-01', fim: '2026-10-31', fechado_em: null };
 const official = {
   id_externo: '501', titular: 'T\u00c9CNICO EXEMPLO', cidade: 'NATAL/PARNAMIRIM', tipo: 'INDIVIDUAL_CARRO',
-  pontuacao: 5095.53, valor_instalador: 437, valor_auxiliar: 172, valor_deslocamento: 0,
+  pontuacao: 5095.53,
   nivel_atual: null, proximo_nivel: 1, proxima_meta: 7000, premio: 0,
 };
 const mapping: GatilhoVinculoCadastrado = {
@@ -68,12 +68,15 @@ const result = (rows: unknown[]) => readGatilhosOficiais({
 }, period.inicio);
 
 describe('consulta dos resultados oficiais', () => {
-  it('retains official score/award without forwarding private source fields', () => {
-    const { rows } = result([{ ...official, cpf: 'valor privado', vinculos: [{ auxiliar: 'Pessoa C' }] }]);
+  it('retains official score and award but removes the private breakdown for both roles', () => {
+    const { rows } = result([{
+      ...official, valor_instalador: 437, valor_auxiliar: 172, valor_deslocamento: 0,
+      cpf: 'valor privado', vinculos: [{ auxiliar: 'Pessoa C' }],
+    }]);
     expect(rows[0]).toEqual(official);
-    expect(scopeGatilhos(rows, [mapping], { role: 'tecnico', login: 'Z999111' })).toEqual([
-      { ...official, login_tecnico: 'Z999111', supervisor: 'SUPERVISOR A', vinculo: 'confirmado' },
-    ]);
+    const expected = [{ ...official, login_tecnico: 'Z999111', supervisor: 'SUPERVISOR A', vinculo: 'confirmado' }];
+    expect(scopeGatilhos(rows, [mapping], { role: 'tecnico', login: 'Z999111' })).toEqual(expected);
+    expect(scopeGatilhos(rows, [mapping], { role: 'admin' })).toEqual(expected);
   });
 
   it('requires the authenticated login, current mapping and official titular, ID and city', () => {

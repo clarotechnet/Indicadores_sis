@@ -25,9 +25,6 @@ type GatilhoOficial = {
   cidade: GatilhoCidade | null;
   tipo: GatilhoTipo | null;
   pontuacao: number;
-  valor_instalador: number;
-  valor_auxiliar: number;
-  valor_deslocamento: number;
   nivel_atual: number | null;
   proximo_nivel: number | null;
   proxima_meta: number | null;
@@ -103,9 +100,6 @@ function readResultado(value: unknown): GatilhoOficial {
     cidade: r.cidade as GatilhoCidade | null,
     tipo: r.tipo as GatilhoTipo | null,
     pontuacao: amount(r.pontuacao),
-    valor_instalador: amount(r.valor_instalador),
-    valor_auxiliar: amount(r.valor_auxiliar),
-    valor_deslocamento: amount(r.valor_deslocamento),
     nivel_atual: level(r.nivel_atual),
     proximo_nivel: level(r.proximo_nivel),
     proxima_meta: r.proxima_meta === null ? null : amount(r.proxima_meta),

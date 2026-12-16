@@ -20,7 +20,7 @@ const aberto = { inicio: '2026-11-01', fim: '2026-11-30', fechado_em: null };
 const fechado = { inicio: '2026-10-01', fim: '2026-10-31', fechado_em: '2026-11-01T17:00:00Z' };
 const result: GatilhoResultado = {
   id_externo: '501', titular: 'PESSOA A', cidade: 'NATAL/PARNAMIRIM', tipo: 'INDIVIDUAL_CARRO',
-  pontuacao: 5095.53, valor_instalador: 437, valor_auxiliar: 172, valor_deslocamento: 0,
+  pontuacao: 5095.53,
   nivel_atual: null, proximo_nivel: 1, proxima_meta: 7000, premio: 0, login_tecnico: 'Z1234',
   supervisor: 'SUPERVISOR A', vinculo: 'confirmado',
 };
@@ -72,10 +72,22 @@ describe('Gatilhos page', () => {
     expect(await screen.findByText('5.095,53 pts')).toBeVisible();
     expect(screen.getByText('Faltam 1.904,47 pts')).toBeVisible();
     expect(screen.getByText('Premia\u00e7\u00e3o estimada')).toBeVisible();
+    expect(screen.queryByText('Composi\u00e7\u00e3o')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Importar/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Vincular/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('combobox', { name: 'Cidade' })).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Resumo dos Gatilhos' })).not.toBeInTheDocument();
+  });
+
+  it('shows the five remaining table columns without the breakdown', async () => {
+    mocks.fetch.mockResolvedValue(payload([result]));
+    show('admin');
+    const table = within(await screen.findByRole('table', { name: 'Resultados dos Gatilhos' }));
+    expect(table.getAllByRole('columnheader').map((head) => head.textContent)).toEqual([
+      'Titular / ID', 'Cidade / Tipo', 'Pontua\u00e7\u00e3o', 'Gatilho', 'Premia\u00e7\u00e3o estimada',
+    ]);
+    expect(table.getByText('5.095,53')).toBeVisible();
+    expect(table.getByText('Faltam 1.904,47 pts')).toBeVisible();
   });
 
   it('links an unlinked ID to the selected login and refreshes the results', async () => {
